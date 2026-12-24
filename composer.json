@@ -1,0 +1,43 @@
+{
+    "name": "facturisimo/facturisimo-php",
+    "description": "Clientul PHP oficial pentru API-ul Facturisimo: facturi, PDF, încasări, stornare, eFactura (ANAF) și webhooks.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["facturisimo", "facturare", "efactura", "anaf", "invoicing", "romania", "api-client"],
+    "homepage": "https://www.facturisimo.ro",
+    "support": {
+        "docs": "https://www.facturisimo.ro/docs/api/guide"
+    },
+    "require": {
+        "php": ">=8.2",
+        "ext-json": "*",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^1.1 || ^2.0"
+    },
+    "require-dev": {
+        "guzzlehttp/guzzle": "^7.8 || ^8.0",
+        "laravel/pint": "^1.18",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.5"
+    },
+    "suggest": {
+        "guzzlehttp/guzzle": "Clientul HTTP folosit implicit (^7.8 || ^8.0); fără el, dă clientului propriul client PSR-18 și factory-urile PSR-17"
+    },
+    "autoload": {
+        "psr-4": { "Facturisimo\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Facturisimo\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "lint": "pint --test",
+        "fix": "pint",
+        "analyse": "phpstan analyse",
+        "test": "phpunit",
+        "check": ["@lint", "@analyse", "@test"]
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
