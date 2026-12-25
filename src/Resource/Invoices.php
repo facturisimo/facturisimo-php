@@ -10,6 +10,7 @@ use Facturisimo\Internal\Uuid;
 use Facturisimo\Model\Document;
 use Facturisimo\Model\Invoice;
 use Facturisimo\Model\InvoiceEmail;
+use Facturisimo\Model\InvoiceSummary;
 use Facturisimo\Model\Page;
 use Generator;
 
@@ -42,7 +43,7 @@ use Generator;
  * @phpstan-type InvoiceFilters array{
  *     external_user_id?: string|null, external_reference?: string|null, efactura_status?: string|null,
  *     payment_status?: string|null, issued_from?: string|null, issued_to?: string|null, sort?: string|null,
- *     per_page?: int|null, page?: int|null
+ *     per_page?: int|null, cursor?: string|null
  * }
  */
 final class Invoices
@@ -70,26 +71,36 @@ final class Invoices
     }
 
     /**
-     * One page; the newest issue date first, unless `sort` says otherwise.
+     * One page with the main fields of the invoices; the newest issue date first, unless `sort` says otherwise.
      *
-     * @param  InvoiceFilters  $filters
-     * @return Page<Invoice>
+     * @param  InvoiceFilters  $filters  `per_page` up to 500.
+     * @return Page<InvoiceSummary>
      */
     public function list(array $filters = []): Page
     {
-        return Page::fromData(Data::fromResponse($this->transport->get('/invoices', $filters)), static fn (Data $item): Invoice => Invoice::fromData($item));
+        return $this->page('basic', $filters, InvoiceSummary::fromData(...));
     }
 
     /**
-     * Every invoice that matches, page after page (a request per page).
+     * One page with the whole invoices, as get() returns them.
+     *
+     * @param  InvoiceFilters  $filters  `per_page` up to 100.
+     * @return Page<Invoice>
+     */
+    public function listFull(array $filters = []): Page
+    {
+        return $this->page('full', $filters, static fn (Data $item): Invoice => Invoice::fromData($item));
+    }
+
+    /**
+     * The main fields of every invoice that matches, page after page (a request per page).
      *
      * @param  InvoiceFilters  $filters
-     * @return Generator<int, Invoice, mixed, void>
+     * @return Generator<int, InvoiceSummary, mixed, void>
      */
     public function all(array $filters = []): Generator
     {
-        $filters['per_page'] ??= 100;
-        $filters['page'] ??= 1;
+        $filters['per_page'] ??= 500;
 
         do {
             $page = $this->list($filters);
@@ -98,7 +109,28 @@ final class Invoices
                 yield $invoice;
             }
 
-            $filters['page']++;
+            $filters['cursor'] = $page->nextCursor;
+        } while ($page->hasMore());
+    }
+
+    /**
+     * Every invoice that matches, whole, page after page (a request per page).
+     *
+     * @param  InvoiceFilters  $filters
+     * @return Generator<int, Invoice, mixed, void>
+     */
+    public function allFull(array $filters = []): Generator
+    {
+        $filters['per_page'] ??= 100;
+
+        do {
+            $page = $this->listFull($filters);
+
+            foreach ($page as $invoice) {
+                yield $invoice;
+            }
+
+            $filters['cursor'] = $page->nextCursor;
         } while ($page->hasMore());
     }
 
@@ -158,6 +190,18 @@ final class Invoices
     public function email(string $invoiceId, array $data, string $idempotencyKey): InvoiceEmail
     {
         return InvoiceEmail::fromData(Data::fromResponse($this->transport->post(self::path($invoiceId).'/email', $data, $idempotencyKey))->object('data'));
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param  InvoiceFilters  $filters
+     * @param  callable(Data): T  $make
+     * @return Page<T>
+     */
+    private function page(string $view, array $filters, callable $make): Page
+    {
+        return Page::fromData(Data::fromResponse($this->transport->get('/invoices', ['view' => $view] + $filters)), $make);
     }
 
     private static function path(string $invoiceId): string

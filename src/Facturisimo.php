@@ -21,7 +21,7 @@ use SensitiveParameter;
  */
 final class Facturisimo
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
 
     public const BASE_URL = 'https://www.facturisimo.ro/api/v1';
 

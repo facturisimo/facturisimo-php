@@ -32,16 +32,19 @@ final class Contract
     }
 
     /**
-     * A page with one item, from the example answer of that item.
+     * A page with one item, from the example answer of that item (or of a list of them).
      *
      * @return array<string, mixed>
      */
-    public static function page(string $file, int $page = 1, int $lastPage = 1): array
+    public static function page(string $file, ?string $nextCursor = null): array
     {
+        /** @var array<array-key, mixed> $data */
+        $data = self::json($file)['data'];
+
         return [
-            'data' => [self::json($file)['data']],
+            'data' => array_is_list($data) ? $data : [$data],
             'links' => [],
-            'meta' => ['current_page' => $page, 'last_page' => $lastPage, 'per_page' => 1, 'total' => $lastPage],
+            'meta' => ['path' => null, 'per_page' => 1, 'next_cursor' => $nextCursor, 'prev_cursor' => null],
         ];
     }
 }

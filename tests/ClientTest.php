@@ -89,17 +89,45 @@ final class ClientTest extends TestCase
         self::assertSame('{}', (string) $http->requests[0]->getBody());
     }
 
-    public function test_all_reads_every_page(): void
+    public function test_all_reads_every_page_of_summaries(): void
     {
         $http = new FakeHttpClient(
-            FakeHttpClient::json(Contract::page('responses/invoice.json', 1, 2)),
-            FakeHttpClient::json(Contract::page('responses/invoice.json', 2, 2)),
+            FakeHttpClient::json(Contract::page('responses/invoices-basic.json', 'abc')),
+            FakeHttpClient::json(Contract::page('responses/invoices-basic.json')),
         );
 
         $invoices = iterator_to_array($this->api($http)->invoices->all(['external_user_id' => '4821', 'sort' => null]), false);
 
         self::assertCount(2, $invoices);
-        self::assertSame('external_user_id=4821&per_page=100&page=2', $http->requests[1]->getUri()->getQuery());
+        self::assertSame('ACO-0001', $invoices[0]->fullNumber);
+        self::assertNotSame('', $invoices[0]->customerName);
+        self::assertSame('view=basic&external_user_id=4821&per_page=500', $http->requests[0]->getUri()->getQuery());
+        self::assertSame('view=basic&external_user_id=4821&per_page=500&cursor=abc', $http->requests[1]->getUri()->getQuery());
+    }
+
+    public function test_all_full_reads_every_page_of_whole_invoices(): void
+    {
+        $http = new FakeHttpClient(
+            FakeHttpClient::json(Contract::page('responses/invoice.json', 'abc')),
+            FakeHttpClient::json(Contract::page('responses/invoice.json')),
+        );
+
+        $invoices = iterator_to_array($this->api($http)->invoices->allFull(), false);
+
+        self::assertCount(2, $invoices);
+        self::assertNotEmpty($invoices[1]->lines);
+        self::assertSame('view=full&per_page=100&cursor=abc', $http->requests[1]->getUri()->getQuery());
+    }
+
+    public function test_all_reads_every_page_of_supplier_invoices(): void
+    {
+        $http = new FakeHttpClient(
+            FakeHttpClient::json(Contract::page('responses/supplier-invoice.json', 'abc')),
+            FakeHttpClient::json(Contract::page('responses/supplier-invoice.json')),
+        );
+
+        self::assertCount(2, iterator_to_array($this->api($http)->supplierInvoices->all(), false));
+        self::assertSame('per_page=500&cursor=abc', $http->requests[1]->getUri()->getQuery());
     }
 
     public function test_it_downloads_a_pdf(): void

@@ -78,8 +78,9 @@ $invoice = $page->items[0] ?? null;
 
 ```php
 $facturisimo->invoices->get($id);
-$facturisimo->invoices->list(['external_user_id' => '4821', 'per_page' => 50]);  // o pagină
+$facturisimo->invoices->list(['external_user_id' => '4821', 'per_page' => 50]);  // o pagină, cu câmpurile principale
 $facturisimo->invoices->all(['issued_from' => '2026-12-01']);                    // toate, pagină cu pagină
+$facturisimo->invoices->allFull(['issued_from' => '2026-12-01']);                // toate, cu linii, TVA și încasări; listFull() = o pagină
 $facturisimo->invoices->update($id, ['due_date' => '2026-12-31']);               // până ajunge la ANAF
 $facturisimo->invoices->sendToEfacturaNow($id);
 $facturisimo->invoices->email($id, ['to' => ['client@example.com']], idempotencyKey: 'email-1907-1');
@@ -108,6 +109,8 @@ XML-ul și textele unei facturi primite vin de la furnizor: citește XML-ul făr
 înainte să le afișezi.
 
 Obiectele primite au proprietăți tipate (`$invoice->efacturaStatus`, `$invoice->customer->name`) și `raw`, cu tot ce a trimis API-ul.
+`list()` întoarce o pagină; următoarea se cere cu `['cursor' => $page->nextCursor]` și aceleași filtre, cât timp `$page->hasMore()`.
+
 Stările se compară cu constantele din `EfacturaStatus` și `PaymentStatus`; pot apărea și valori noi.
 
 ### PDF-ul, pentru utilizatorul tău

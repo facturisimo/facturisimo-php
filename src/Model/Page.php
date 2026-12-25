@@ -20,14 +20,14 @@ final class Page implements Countable, IteratorAggregate
 {
     /**
      * @param  list<T>  $items
-     * @param  int  $total  Of all the pages.
+     * @param  string|null  $nextCursor  Send it as `cursor`, with the same filters, for the next page; null on the last page.
+     * @param  string|null  $previousCursor  The same for the previous page; null on the first page.
      */
     public function __construct(
         public readonly array $items,
-        public readonly int $currentPage,
-        public readonly int $lastPage,
         public readonly int $perPage,
-        public readonly int $total,
+        public readonly ?string $nextCursor,
+        public readonly ?string $previousCursor,
     ) {}
 
     /**
@@ -44,16 +44,15 @@ final class Page implements Countable, IteratorAggregate
 
         return new self(
             array_map($make, $data->objects('data')),
-            $meta->int('current_page'),
-            $meta->int('last_page'),
             $meta->int('per_page'),
-            $meta->int('total'),
+            $meta->nullableString('next_cursor'),
+            $meta->nullableString('prev_cursor'),
         );
     }
 
     public function hasMore(): bool
     {
-        return $this->currentPage < $this->lastPage;
+        return $this->nextCursor !== null;
     }
 
     /** The number of items on this page. */

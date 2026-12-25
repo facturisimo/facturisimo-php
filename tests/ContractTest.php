@@ -13,6 +13,7 @@ use Facturisimo\Model\Customer;
 use Facturisimo\Model\Invoice;
 use Facturisimo\Model\InvoiceEmail;
 use Facturisimo\Model\InvoiceLine;
+use Facturisimo\Model\InvoiceSummary;
 use Facturisimo\Model\Payment;
 use Facturisimo\Model\SupplierInvoice;
 use Facturisimo\PaymentMethod;
@@ -89,6 +90,7 @@ final class ContractTest extends TestCase
     public static function responses(): iterable
     {
         yield 'invoice' => ['InvoiceResource', Invoice::class, ['downloads', 'links']];
+        yield 'invoice summary' => ['InvoiceBasicResource', InvoiceSummary::class, ['downloads', 'customer']];
         yield 'line' => ['InvoiceLineResource', InvoiceLine::class];
         yield 'payment' => ['InvoicePaymentResource', Payment::class];
         yield 'email' => ['InvoiceEmailResource', InvoiceEmail::class];
@@ -98,10 +100,13 @@ final class ContractTest extends TestCase
     public function test_the_nested_response_fields_have_a_property(): void
     {
         $invoice = self::schema('InvoiceResource')['properties'] ?? [];
+        $summary = self::schema('InvoiceBasicResource')['properties'] ?? [];
         $supplier = self::schema('SupplierInvoiceResource')['properties'] ?? [];
 
         self::assertSame([], self::withoutProperty(self::fieldsOf($invoice['customer']), Customer::class));
         self::assertSame([], self::withoutProperty(self::fieldsOf($invoice['downloads']), Invoice::class));
+        self::assertSame([], self::withoutProperty(self::fieldsOf($summary['downloads']), InvoiceSummary::class));
+        self::assertSame(['name', 'tax_id'], self::fieldsOf($summary['customer']));
         self::assertSame(['name', 'tax_id', 'city'], self::fieldsOf($supplier['supplier']));
     }
 
@@ -182,7 +187,7 @@ final class ContractTest extends TestCase
      */
     private static function calls(): array
     {
-        $dates = ['issued_from' => '2026-12-01', 'issued_to' => '2026-12-31', 'per_page' => 10, 'page' => 1, 'sort' => 'issue_date'];
+        $dates = ['issued_from' => '2026-12-01', 'issued_to' => '2026-12-31', 'per_page' => 10, 'cursor' => 'abc', 'sort' => 'issue_date'];
 
         return [
             static fn (Facturisimo $api) => $api->invoices->list($dates + [

@@ -17,7 +17,7 @@ use Generator;
  *
  * @phpstan-type SupplierInvoiceFilters array{
  *     issued_from?: string|null, issued_to?: string|null, supplier_tax_id?: string|null, received_since?: string|null,
- *     exported?: bool|null, sort?: string|null, per_page?: int|null, page?: int|null
+ *     exported?: bool|null, sort?: string|null, per_page?: int|null, cursor?: string|null
  * }
  */
 final class SupplierInvoices
@@ -35,7 +35,7 @@ final class SupplierInvoices
     /**
      * One page; the newest issue date first, unless `sort` says otherwise.
      *
-     * @param  SupplierInvoiceFilters  $filters
+     * @param  SupplierInvoiceFilters  $filters  `per_page` up to 500.
      * @return Page<SupplierInvoice>
      */
     public function list(array $filters = []): Page
@@ -51,8 +51,7 @@ final class SupplierInvoices
      */
     public function all(array $filters = []): Generator
     {
-        $filters['per_page'] ??= 100;
-        $filters['page'] ??= 1;
+        $filters['per_page'] ??= 500;
 
         do {
             $page = $this->list($filters);
@@ -61,7 +60,7 @@ final class SupplierInvoices
                 yield $invoice;
             }
 
-            $filters['page']++;
+            $filters['cursor'] = $page->nextCursor;
         } while ($page->hasMore());
     }
 
